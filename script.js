@@ -847,3 +847,68 @@ $("menuButton").addEventListener("click", () => {
 /* START */
 
 initialise();
+/* EMPLOYEE CREATION */
+
+$("createEmployeeForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const button = $("createEmployeeButton");
+    const message = $("createEmployeeMessage");
+
+    button.disabled = true;
+    button.textContent = "Sending invitation...";
+    message.textContent = "";
+
+    try {
+        const {
+            data: { session },
+            error: sessionError
+        } = await supabase.auth.getSession();
+
+        if (sessionError || !session) {
+            throw new Error("Your session has expired. Please sign in again.");
+        }
+
+        const employee = {
+            full_name: $("newEmployeeName").value.trim(),
+            email: $("newEmployeeEmail").value.trim(),
+            role: $("newEmployeeRole").value,
+            department: $("newEmployeeDepartment").value
+        };
+
+        const { data, error } = await supabase.functions.invoke(
+            "create-employee",
+            {
+                body: employee
+            }
+        );
+
+        if (error) throw error;
+        if (!data?.ok) {
+            throw new Error(data?.error || "Invitation failed.");
+        }
+
+        message.textContent =
+            data.message || "Invitation sent successfully!";
+
+        message.style.color = "#22c55e";
+
+        $("createEmployeeForm").reset();
+
+        showToast("Employee invitation sent.");
+
+        await loadEmployees();
+
+    } catch (error) {
+        console.error("Employee creation:", error);
+
+        message.textContent =
+            error.message || "Unable to send invitation.";
+
+        message.style.color = "#ef4444";
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "Send Employee Invitation";
+    }
+});
