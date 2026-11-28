@@ -1,154 +1,849 @@
-document.addEventListener("DOMContentLoaded", () => {
-    const clock = document.getElementById("clock");
-    const clockIn = document.getElementById("clockIn");
-    const clockOut = document.getElementById("clockOut");
-    const attendanceStatus = document.getElementById("attendanceStatus");
+import { supabase } from "./supabase.js";
 
-    let isClockedIn = false;
-    let sessionStart = null;
-    let timerInterval = null;
+const $ = (id) => document.getElementById(id);
 
-    // LIVE CLOCK
-    function updateClock() {
-        const now = new Date();
+let currentUser = null;
+let currentProfile = null;
+let activeAttendance = null;
+let clockInterval = null;
+let toastTimeout = null;
 
-        clock.textContent = now.toLocaleTimeString("en-IN", {
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
+const managementRoles = [
+    "Owner",
+    "Director",
+    "Administrator"
+];
+
+const pageNames = {
+    overview: "Overview",
+    attendance: "My Attendance",
+    tasks: "My Tasks",
+    projects: "Projects",
+    tickets: "Support Tickets",
+    departments: "Departments",
+    employees: "Employee Directory",
+    announcements: "Announcements",
+    management: "Management",
+    administration: "Administration"
+};
+
+
+/* TOAST */
+
+function showToast(message) {
+    const toast = $("toast");
+
+    toast.textContent = message;
+    toast.classList.add("show");
+
+    clearTimeout(toastTimeout);
+
+    toastTimeout = setTimeout(() => {
+        toast.classList.remove("show");
+    }, 3000);
+}
+
+
+/* DATE */
+
+function updateDate() {
+    $("currentDate").textContent =
+        new Date().toLocaleDateString("en-IN", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        });
+}
+
+
+/* CLOCK */
+
+function updateClock() {
+    $("clockDisplay").textContent =
+        new Date().toLocaleTimeString("en-IN", {
             hour12: false
         });
+}
+
+
+/* PAGE NAVIGATION */
+
+function navigateTo(page) {
+    const allowedPages = [
+        "overview",
+        "attendance",
+        "tasks",
+        "projects",
+        "tickets",
+        "departments",
+        "employees",
+        "announcements"
+    ];
+
+    const isManagement = managementRoles.includes(currentProfile?.role);
+
+    if (
+        ["management", "administration"].includes(page) &&
+        !isManagement
+    ) {
+        showToast("You do not have permission to access this page.");
+        return;
     }
 
-    updateClock();
-    setInterval(updateClock, 1000);
+    if (!allowedPages.includes(page) &&
+        !["management", "administration"].includes(page)) {
+        return;
+    }
 
-    // CLOCK IN
-    clockIn.addEventListener("click", () => {
-        if (isClockedIn) return;
-
-        isClockedIn = true;
-        sessionStart = new Date();
-
-        attendanceStatus.textContent = "ON DUTY";
-        attendanceStatus.style.background = "#153d32";
-        attendanceStatus.style.color = "#50d8a7";
-
-        clockIn.disabled = true;
-        clockOut.disabled = false;
-
-        clockIn.textContent = "Clocked In";
-
-        timerInterval = setInterval(updateSession, 1000);
-        updateSession();
-
-        showNotification("Attendance", "You have successfully clocked in.");
+    document.querySelectorAll(".page").forEach(section => {
+        section.classList.remove("active");
     });
 
-    // CLOCK OUT
-    clockOut.addEventListener("click", () => {
-        if (!isClockedIn) return;
+    document.querySelectorAll(".nav-item").forEach(button => {
+        button.classList.remove("active");
+    });
 
-        const endTime = new Date();
-        const duration = Math.floor((endTime - sessionStart) / 1000);
+    const target = $(`page-${page}`);
 
-        const hours = Math.floor(duration / 3600);
-        const minutes = Math.floor((duration % 3600) / 60);
-        const seconds = duration % 60;
+    if (!target) return;
 
-        clearInterval(timerInterval);
+    target.classList.add("active");
 
-        isClockedIn = false;
+    const navButton = document.querySelector(
+        `.nav-item[data-page="${page}"]`
+    );
 
-        attendanceStatus.textContent = "OFF DUTY";
-        attendanceStatus.style.background = "#342a1c";
-        attendanceStatus.style.color = "#e6ae62";
+    if (navButton) {
+        navButton.classList.add("active");
+    }
 
-        clockIn.disabled = false;
-        clockOut.disabled = true;
+    $("currentPageName").textContent =
+        pageNames[page] || page;
 
-        clockIn.textContent = "Clock In";
-        clock.textContent = "00:00:00";
+    $("sidebar").classList.remove("open");
 
-        showNotification(
-            "Attendance",
-            `You clocked out. Session duration: ${hours}h ${minutes}m ${seconds}s.`
+    loadPageData(page);
+}
+
+
+/* PROFILE */
+
+async function loadProfile(user) {
+    const { data, error } = await supabase
+        .from("employee_profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single();
+
+    if (error || !data) {
+        throw new Error(
+            "Your employee profile could not be loaded."
         );
-
-        sessionStart = null;
-    });
-
-    // SESSION TIMER
-    function updateSession() {
-        if (!sessionStart) return;
-
-        const elapsed = Math.floor((new Date() - sessionStart) / 1000);
-
-        const hours = String(Math.floor(elapsed / 3600)).padStart(2, "0");
-        const minutes = String(Math.floor((elapsed % 3600) / 60)).padStart(2, "0");
-        const seconds = String(elapsed % 60).padStart(2, "0");
-
-        clock.textContent = `${hours}:${minutes}:${seconds}`;
     }
 
-    // NOTIFICATIONS
-    function showNotification(title, message) {
-        const notification = document.createElement("div");
+    if (!data.is_active) {
+        await supabase.auth.signOut();
 
-        notification.className = "toast-notification";
-
-        notification.innerHTML = `
-            <strong>${title}</strong>
-            <p>${message}</p>
-        `;
-
-        Object.assign(notification.style, {
-            position: "fixed",
-            bottom: "25px",
-            right: "25px",
-            background: "#16243a",
-            border: "1px solid #304665",
-            borderRadius: "10px",
-            padding: "16px 20px",
-            color: "#edf3ff",
-            zIndex: "9999",
-            maxWidth: "320px",
-            boxShadow: "0 10px 35px rgba(0,0,0,0.3)"
-        });
-
-        notification.querySelector("strong").style.fontSize = "13px";
-        notification.querySelector("p").style.fontSize = "11px";
-        notification.querySelector("p").style.color = "#9aaac0";
-        notification.querySelector("p").style.marginTop = "6px";
-
-        document.body.appendChild(notification);
-
-        setTimeout(() => {
-            notification.remove();
-        }, 3500);
+        throw new Error(
+            "Your employee account is inactive."
+        );
     }
 
-    // SIDEBAR NAVIGATION
-    const navLinks = document.querySelectorAll(".nav-link");
+    currentProfile = data;
 
-    navLinks.forEach(link => {
-        link.addEventListener("click", () => {
-            navLinks.forEach(item => item.classList.remove("active"));
-            link.classList.add("active");
-        });
-    });
+    const name = data.full_name || "Employee";
+    const initial = name.charAt(0).toUpperCase();
 
-    // NOTIFICATION BUTTON
-    const notificationButton = document.querySelector(".icon-button");
+    $("sidebarName").textContent = name;
+    $("sidebarRole").textContent = data.role;
 
-    if (notificationButton) {
-        notificationButton.addEventListener("click", () => {
-            showNotification(
-                "Notifications",
-                "You're all caught up! New updates will appear here."
-            );
-        });
+    $("sidebarAvatar").textContent = initial;
+    $("topAvatar").textContent = initial;
+
+    $("welcomeName").textContent = name.split(" ")[0];
+
+    $("profileName").textContent = name;
+    $("profileRole").textContent = data.role;
+    $("profileDepartment").textContent =
+        data.department || "Unassigned";
+
+    $("profileStatus").textContent = "Active";
+
+    $("managementNavigation").hidden =
+        !managementRoles.includes(data.role);
+}
+
+
+/* LOGIN */
+
+$("loginForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const button = $("loginButton");
+
+    button.disabled = true;
+    button.textContent = "Signing in...";
+
+    $("loginMessage").textContent = "";
+
+    try {
+        const email = $("email").value.trim();
+        const password = $("password").value;
+
+        const { data, error } =
+            await supabase.auth.signInWithPassword({
+                email,
+                password
+            });
+
+        if (error) throw error;
+
+        await startApplication(data.user);
+
+    } catch (error) {
+        $("loginMessage").textContent =
+            error.message || "Unable to sign in.";
+
+        await supabase.auth.signOut();
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "Sign In";
     }
-
-    console.log("NTCM TeamSite initialized.");
 });
+
+
+/* LOGOUT */
+
+$("logoutButton").addEventListener("click", async () => {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+        showToast(error.message);
+        return;
+    }
+
+    stopClock();
+
+    currentUser = null;
+    currentProfile = null;
+    activeAttendance = null;
+
+    $("app").hidden = true;
+    $("loginPage").hidden = false;
+
+    $("loginForm").reset();
+
+    showToast("You have signed out.");
+});
+
+
+/* APPLICATION START */
+
+async function startApplication(user) {
+    try {
+        currentUser = user;
+
+        await loadProfile(user);
+
+        $("loginPage").hidden = true;
+        $("app").hidden = false;
+
+        updateDate();
+        updateClock();
+
+        startClock();
+
+        await loadDashboard();
+
+        navigateTo("overview");
+
+    } catch (error) {
+        console.error(error);
+
+        $("loginMessage").textContent =
+            error.message || "Unable to load your workspace.";
+
+        $("loginPage").hidden = false;
+        $("app").hidden = true;
+
+        await supabase.auth.signOut();
+    }
+}
+
+
+/* AUTH INITIALISATION */
+
+async function initialise() {
+    const { data, error } = await supabase.auth.getSession();
+
+    if (error) {
+        showToast(error.message);
+        return;
+    }
+
+    if (data.session) {
+        await startApplication(data.session.user);
+    }
+}
+
+
+/* AUTH STATE */
+
+supabase.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT") {
+        stopClock();
+
+        currentUser = null;
+        currentProfile = null;
+        activeAttendance = null;
+
+        $("app").hidden = true;
+        $("loginPage").hidden = false;
+    }
+});
+
+
+/* CLOCK TIMER */
+
+function startClock() {
+    stopClock();
+
+    clockInterval = setInterval(updateClock, 1000);
+}
+
+function stopClock() {
+    if (clockInterval) {
+        clearInterval(clockInterval);
+        clockInterval = null;
+    }
+}
+
+
+/* DATABASE HELPERS */
+
+function formatDate(value) {
+    if (!value) return "—";
+
+    return new Date(value).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    });
+}
+
+function formatTime(value) {
+    if (!value) return "—";
+
+    return new Date(value).toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+function emptyRow(columns, message) {
+    return `
+        <tr>
+            <td colspan="${columns}" class="empty-state">
+                ${escapeHTML(message)}
+            </td>
+        </tr>
+    `;
+}
+
+function emptyMessage(message) {
+    return `<div class="empty-state">${escapeHTML(message)}</div>`;
+}
+
+
+/* ATTENDANCE */
+
+async function loadAttendance() {
+    const { data, error } = await supabase
+        .from("attendance")
+        .select("*")
+        .eq("employee_id", currentUser.id)
+        .order("clock_in", { ascending: false })
+        .limit(50);
+
+    if (error) {
+        console.error(error);
+        showToast("Unable to load attendance.");
+        return [];
+    }
+
+    const records = data || [];
+
+    activeAttendance =
+        records.find(record => !record.clock_out) || null;
+
+    updateAttendanceInterface(records);
+
+    return records;
+}
+
+
+function updateAttendanceInterface(records) {
+    const active = activeAttendance;
+
+    $("attendanceBadge").textContent =
+        active ? "Currently working" : "Not clocked in";
+
+    $("attendanceInfo").textContent =
+        active
+            ? `Started at ${formatTime(active.clock_in)}`
+            : "You haven't started your work session.";
+
+    $("clockInButton").disabled = !!active;
+    $("clockOutButton").disabled = !active;
+
+    $("statAttendance").textContent =
+        active ? "Active" : "Off";
+
+    $("attendanceTable").innerHTML =
+        records.length
+            ? records.map(record => {
+                const duration = record.clock_out
+                    ? Math.max(
+                        0,
+                        Math.round(
+                            (new Date(record.clock_out) -
+                            new Date(record.clock_in)) / 60000
+                        )
+                    ) + " min"
+                    : "In progress";
+
+                return `
+                    <tr>
+                        <td>${formatDate(record.clock_in)}</td>
+                        <td>${formatTime(record.clock_in)}</td>
+                        <td>${formatTime(record.clock_out)}</td>
+                        <td>${duration}</td>
+                    </tr>
+                `;
+            }).join("")
+            : emptyRow(4, "No attendance records yet.");
+}
+
+
+$("clockInButton").addEventListener("click", async () => {
+    if (activeAttendance) return;
+
+    const button = $("clockInButton");
+
+    button.disabled = true;
+
+    const { error } = await supabase
+        .from("attendance")
+        .insert({
+            employee_id: currentUser.id
+        });
+
+    if (error) {
+        showToast("Clock in failed: " + error.message);
+        button.disabled = false;
+        return;
+    }
+
+    showToast("You have clocked in successfully.");
+
+    await loadAttendance();
+});
+
+
+$("clockOutButton").addEventListener("click", async () => {
+    if (!activeAttendance) return;
+
+    const button = $("clockOutButton");
+
+    button.disabled = true;
+
+    const { error } = await supabase
+        .from("attendance")
+        .update({
+            clock_out: new Date().toISOString()
+        })
+        .eq("id", activeAttendance.id)
+        .eq("employee_id", currentUser.id)
+        .is("clock_out", null);
+
+    if (error) {
+        showToast("Clock out failed: " + error.message);
+        button.disabled = false;
+        return;
+    }
+
+    showToast("You have clocked out successfully.");
+
+    await loadAttendance();
+});
+
+
+/* TASKS */
+
+async function loadTasks() {
+    const { data, error } = await supabase
+        .from("tasks")
+        .select("*")
+        .or(
+            `assigned_to.eq.${currentUser.id},created_by.eq.${currentUser.id}`
+        )
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error(error);
+
+        $("tasksList").innerHTML =
+            emptyMessage("Unable to load tasks.");
+
+        return [];
+    }
+
+    const tasks = data || [];
+
+    $("statTasks").textContent = tasks.filter(
+        task => task.status !== "Completed"
+    ).length;
+
+    const html = tasks.length
+        ? tasks.map(task => `
+            <div class="list-item">
+                <strong>${escapeHTML(task.title)}</strong>
+                <p>
+                    ${escapeHTML(task.status)}
+                    · ${escapeHTML(task.priority)}
+                </p>
+                ${task.description
+                    ? `<p>${escapeHTML(task.description)}</p>`
+                    : ""}
+            </div>
+        `).join("")
+        : emptyMessage("No tasks assigned yet.");
+
+    $("tasksList").innerHTML = html;
+    $("recentTasks").innerHTML =
+        tasks.length
+            ? tasks.slice(0, 4).map(task => `
+                <div class="list-item">
+                    <strong>${escapeHTML(task.title)}</strong>
+                    <p>${escapeHTML(task.status)} · ${escapeHTML(task.priority)}</p>
+                </div>
+            `).join("")
+            : emptyMessage("No recent tasks.");
+
+    return tasks;
+}
+
+
+/* PROJECTS */
+
+async function loadProjects() {
+    const { data, error } = await supabase
+        .from("projects")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error(error);
+
+        $("projectsGrid").innerHTML =
+            emptyMessage("Unable to load projects.");
+
+        return [];
+    }
+
+    const projects = data || [];
+
+    $("statProjects").textContent = projects.length;
+
+    $("projectsGrid").innerHTML =
+        projects.length
+            ? projects.map(project => `
+                <article class="info-card">
+                    <div class="card-icon">▦</div>
+                    <h3>${escapeHTML(project.name)}</h3>
+                    <p>${escapeHTML(project.description || "No description available.")}</p>
+                    <br>
+                    <span class="badge">${escapeHTML(project.status)}</span>
+                </article>
+            `).join("")
+            : emptyMessage("No projects available.");
+
+    return projects;
+}
+
+
+/* TICKETS */
+
+async function loadTickets() {
+    const { data, error } = await supabase
+        .from("tickets")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error(error);
+
+        $("ticketsTable").innerHTML =
+            emptyRow(5, "Unable to load tickets.");
+
+        return [];
+    }
+
+    const tickets = data || [];
+
+    $("statTickets").textContent = tickets.filter(
+        ticket => !["Resolved", "Closed"].includes(ticket.status)
+    ).length;
+
+    $("ticketsTable").innerHTML =
+        tickets.length
+            ? tickets.map(ticket => `
+                <tr>
+                    <td><strong>${escapeHTML(ticket.subject)}</strong></td>
+                    <td>${escapeHTML(ticket.client_name || "Unknown")}</td>
+                    <td>${escapeHTML(ticket.priority)}</td>
+                    <td>${escapeHTML(ticket.status)}</td>
+                    <td>${formatDate(ticket.created_at)}</td>
+                </tr>
+            `).join("")
+            : emptyRow(5, "No accessible tickets.");
+
+    return tickets;
+}
+
+
+/* DEPARTMENTS */
+
+async function loadDepartments() {
+    const { data, error } = await supabase
+        .from("departments")
+        .select("*")
+        .order("name");
+
+    if (error) {
+        console.error(error);
+
+        $("departmentsGrid").innerHTML =
+            emptyMessage("Unable to load departments.");
+
+        return [];
+    }
+
+    const departments = data || [];
+
+    $("departmentsGrid").innerHTML =
+        departments.length
+            ? departments.map(department => `
+                <article class="info-card">
+                    <div class="card-icon">▤</div>
+                    <h3>${escapeHTML(department.name)}</h3>
+                    <p>${escapeHTML(department.description || "No description available.")}</p>
+                </article>
+            `).join("")
+            : emptyMessage("No departments available.");
+
+    return departments;
+}
+
+
+/* EMPLOYEE DIRECTORY */
+
+async function loadEmployees() {
+    const { data, error } = await supabase
+        .from("employee_profiles")
+        .select("id, email, full_name, role, department, is_active")
+        .order("full_name");
+
+    if (error) {
+        console.error(error);
+
+        $("employeesTable").innerHTML =
+            emptyRow(5, "Employee directory is unavailable for your account.");
+
+        return [];
+    }
+
+    const employees = data || [];
+
+    $("employeesTable").innerHTML =
+        employees.length
+            ? employees.map(employee => `
+                <tr>
+                    <td><strong>${escapeHTML(employee.full_name || "Employee")}</strong></td>
+                    <td>${escapeHTML(employee.email)}</td>
+                    <td>${escapeHTML(employee.role)}</td>
+                    <td>${escapeHTML(employee.department || "Unassigned")}</td>
+                    <td>${employee.is_active ? "Active" : "Inactive"}</td>
+                </tr>
+            `).join("")
+            : emptyRow(5, "No employee profiles available.");
+
+    $("managementEmployees").textContent = employees.length;
+
+    return employees;
+}
+
+
+/* ANNOUNCEMENTS */
+
+async function loadAnnouncements() {
+    const { data, error } = await supabase
+        .from("announcements")
+        .select("*")
+        .eq("is_published", true)
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error(error);
+
+        $("announcementsList").innerHTML =
+            emptyMessage("Unable to load announcements.");
+
+        return [];
+    }
+
+    const announcements = data || [];
+
+    const html = announcements.length
+        ? announcements.map(item => `
+            <article class="announcement-card">
+                <h3>${escapeHTML(item.title)}</h3>
+                <p>${escapeHTML(item.content)}</p>
+                <small>${formatDate(item.created_at)}</small>
+            </article>
+        `).join("")
+        : emptyMessage("No announcements published yet.");
+
+    $("announcementsList").innerHTML = html;
+
+    $("recentAnnouncements").innerHTML =
+        announcements.length
+            ? announcements.slice(0, 3).map(item => `
+                <div class="list-item">
+                    <strong>${escapeHTML(item.title)}</strong>
+                    <p>${formatDate(item.created_at)}</p>
+                </div>
+            `).join("")
+            : emptyMessage("No recent announcements.");
+
+    return announcements;
+}
+
+
+/* MANAGEMENT */
+
+async function loadManagement() {
+    if (!managementRoles.includes(currentProfile?.role)) {
+        return;
+    }
+
+    const results = await Promise.all([
+        loadEmployees(),
+        loadDepartments(),
+        loadProjects(),
+        loadTickets()
+    ]);
+
+    $("managementEmployees").textContent = results[0].length;
+    $("managementDepartments").textContent = results[1].length;
+    $("managementProjects").textContent = results[2].filter(
+        project => project.status === "Active"
+    ).length;
+    $("managementTickets").textContent = results[3].filter(
+        ticket => !["Resolved", "Closed"].includes(ticket.status)
+    ).length;
+}
+
+
+/* DASHBOARD */
+
+async function loadDashboard() {
+    await Promise.all([
+        loadAttendance(),
+        loadTasks(),
+        loadProjects(),
+        loadTickets(),
+        loadAnnouncements()
+    ]);
+}
+
+
+/* PAGE DATA */
+
+async function loadPageData(page) {
+    switch (page) {
+        case "overview":
+            await loadDashboard();
+            break;
+
+        case "attendance":
+            await loadAttendance();
+            break;
+
+        case "tasks":
+            await loadTasks();
+            break;
+
+        case "projects":
+            await loadProjects();
+            break;
+
+        case "tickets":
+            await loadTickets();
+            break;
+
+        case "departments":
+            await loadDepartments();
+            break;
+
+        case "employees":
+            await loadEmployees();
+            break;
+
+        case "announcements":
+            await loadAnnouncements();
+            break;
+
+        case "management":
+            await loadManagement();
+            break;
+    }
+}
+
+
+/* NAVIGATION EVENTS */
+
+document.querySelectorAll(".nav-item").forEach(button => {
+    button.addEventListener("click", () => {
+        navigateTo(button.dataset.page);
+    });
+});
+
+
+document.querySelectorAll("[data-goto]").forEach(button => {
+    button.addEventListener("click", () => {
+        navigateTo(button.dataset.goto);
+    });
+});
+
+
+$("menuButton").addEventListener("click", () => {
+    $("sidebar").classList.toggle("open");
+});
+
+
+/* START */
+
+initialise();
