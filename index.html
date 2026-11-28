@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#090e19">
+    <title>NTCM TeamSite</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app">
+
+<aside class="sidebar">
+    <div class="brand">
+        <div class="brand-icon">N</div>
+        <div>
+            <h2>NTCM</h2>
+            <span>TEAM OPERATIONS</span>
+        </div>
+    </div>
+
+    <div class="workspace-label">WORKSPACE</div>
+
+    <nav>
+        <a class="nav-link active" href="#dashboard">▦ <span>Dashboard</span></a>
+        <a class="nav-link" href="#tasks">◷ <span>My Tasks</span></a>
+        <a class="nav-link" href="#tickets">▤ <span>Support Tickets</span></a>
+        <a class="nav-link" href="#projects">◈ <span>Projects</span></a>
+        <a class="nav-link" href="#department">⌘ <span>Department</span></a>
+    </nav>
+
+    <div class="workspace-label">ATTENDANCE</div>
+
+    <nav>
+        <a class="nav-link" href="#attendance">◷ <span>Attendance</span></a>
+        <a class="nav-link" href="#history">▣ <span>History</span></a>
+    </nav>
+
+    <div class="workspace-label">MANAGEMENT</div>
+
+    <nav>
+        <a class="nav-link" href="#employees">♙ <span>Employees</span></a>
+        <a class="nav-link" href="#website">◇ <span>Website Manager</span></a>
+        <a class="nav-link" href="#settings">⚙ <span>Settings</span></a>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <div class="user-mini">
+            <div class="avatar">S</div>
+            <div>
+                <strong>Team Member</strong>
+                <span>Employee Account</span>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<main class="main-content" id="dashboard">
+
+    <header class="topbar">
+        <div>
+            <span class="breadcrumb">NTCM / Workspace</span>
+            <h1>Dashboard</h1>
+        </div>
+
+        <div class="top-actions">
+            <button class="icon-button" aria-label="Notifications">♧</button>
+            <div class="avatar">S</div>
+        </div>
+    </header>
+
+    <section class="welcome">
+        <div>
+            <span class="eyebrow">EMPLOYEE WORKSPACE</span>
+            <h2>Welcome back, Team Member.</h2>
+            <p>Here's what's happening across your workspace today.</p>
+        </div>
+        <div class="date-box">
+            <span>WORKSPACE</span>
+            <strong>NTCM INTERNAL</strong>
+        </div>
+    </section>
+
+    <section class="stats-grid">
+        <article class="stat-card">
+            <span>Assigned Tasks</span>
+            <h2>04</h2>
+            <small>Tasks requiring attention</small>
+        </article>
+
+        <article class="stat-card">
+            <span>Open Tickets</span>
+            <h2>08</h2>
+            <small>Across support queues</small>
+        </article>
+
+        <article class="stat-card">
+            <span>Active Projects</span>
+            <h2>03</h2>
+            <small>Projects in progress</small>
+        </article>
+
+        <article class="stat-card">
+            <span>Attendance</span>
+            <h2>--</h2>
+            <small>Not clocked in</small>
+        </article>
+    </section>
+
+    <section class="dashboard-grid">
+
+        <article class="panel attendance-panel" id="attendance">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">TIME TRACKING</span>
+                    <h3>Attendance</h3>
+                </div>
+                <span class="status-badge" id="attendanceStatus">OFF DUTY</span>
+            </div>
+
+            <div class="clock-display" id="clock">00:00:00</div>
+            <p class="muted">Your current session</p>
+
+            <div class="attendance-actions">
+                <button class="primary-button" id="clockIn">Clock In</button>
+                <button class="secondary-button" id="clockOut" disabled>Clock Out</button>
+            </div>
+
+            <div class="attendance-note">
+                Attendance is recorded when you start and finish your work session.
+            </div>
+        </article>
+
+        <article class="panel" id="tickets">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">CUSTOMER SUPPORT</span>
+                    <h3>Recent Tickets</h3>
+                </div>
+                <a href="#tickets" class="view-link">View all →</a>
+            </div>
+
+            <div class="ticket-row">
+                <div>
+                    <strong>#NTCM-1042</strong>
+                    <p>Bot configuration assistance</p>
+                </div>
+                <span class="ticket-status open">Open</span>
+            </div>
+
+            <div class="ticket-row">
+                <div>
+                    <strong>#NTCM-1041</strong>
+                    <p>Website revision request</p>
+                </div>
+                <span class="ticket-status progress">In Progress</span>
+            </div>
+
+            <div class="ticket-row">
+                <div>
+                    <strong>#NTCM-1039</strong>
+                    <p>Installation support</p>
+                </div>
+                <span class="ticket-status waiting">Waiting</span>
+            </div>
+        </article>
+
+        <article class="panel" id="tasks">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">YOUR WORK</span>
+                    <h3>Assigned Tasks</h3>
+                </div>
+                <a href="#tasks" class="view-link">View all →</a>
+            </div>
+
+            <div class="task-row">
+                <span class="task-dot"></span>
+                <div>
+                    <strong>Review website interface</strong>
+                    <p>UI/UX Design · High priority</p>
+                </div>
+            </div>
+
+            <div class="task-row">
+                <span class="task-dot"></span>
+                <div>
+                    <strong>Test Nexus bot commands</strong>
+                    <p>Quality Assurance · Normal</p>
+                </div>
+            </div>
+
+            <div class="task-row">
+                <span class="task-dot"></span>
+                <div>
+                    <strong>Update project documentation</strong>
+                    <p>Development · Low priority</p>
+                </div>
+            </div>
+        </article>
+
+        <article class="panel" id="department">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">ORGANISATION</span>
+                    <h3>Your Department</h3>
+                </div>
+            </div>
+
+            <div class="department-box">
+                <div class="department-icon">⌘</div>
+                <div>
+                    <strong>Unassigned</strong>
+                    <p>Your department will appear here.</p>
+                </div>
+            </div>
+        </article>
+
+    </section>
+
+    <footer>
+        <span>NTCM TeamSite</span>
+        <span>Internal Operations Platform · v1.0</span>
+    </footer>
+
+</main>
+
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
