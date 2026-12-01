@@ -4,8 +4,8 @@
     --bg: #090e19;
     --sidebar: #0d1422;
     --panel: #111c2d;
-    --panel-hover: #17243a;
-    --border: #202d42;
+    --panel-hover: #192941;
+    --border: #243249;
     --accent: #438cff;
     --accent-hover: #3479e8;
     --green: #36c995;
@@ -30,10 +30,7 @@ body {
     font-size: 14px;
 }
 
-button,
-input,
-select,
-textarea {
+button, input, select, textarea {
     font: inherit;
 }
 
@@ -50,8 +47,8 @@ button {
     justify-content: center;
     padding: 24px;
     background:
-        radial-gradient(circle at 20% 20%, #142b4d 0, transparent 35%),
-        radial-gradient(circle at 80% 80%, #10203b 0, transparent 35%),
+        radial-gradient(circle at 15% 15%, #142b4d, transparent 35%),
+        radial-gradient(circle at 85% 85%, #10203b, transparent 35%),
         var(--bg);
 }
 
@@ -89,9 +86,7 @@ label {
     margin-bottom: 9px;
 }
 
-input,
-select,
-textarea {
+input, select, textarea {
     width: 100%;
     background: #0b1423;
     color: var(--text);
@@ -99,18 +94,15 @@ textarea {
     border-radius: 9px;
     padding: 12px 14px;
     outline: none;
-    transition: border .2s, box-shadow .2s;
+    transition: .2s;
 }
 
-input:focus,
-select:focus,
-textarea:focus {
+input:focus, select:focus, textarea:focus {
     border-color: var(--accent);
     box-shadow: 0 0 0 3px #438cff20;
 }
 
-input::placeholder,
-textarea::placeholder {
+input::placeholder, textarea::placeholder {
     color: #607089;
 }
 
@@ -119,10 +111,6 @@ textarea::placeholder {
 }
 
 /* BUTTONS */
-
-button {
-    border: none;
-}
 
 .primary-button,
 #loginButton,
@@ -139,7 +127,6 @@ button {
 #loginButton:hover,
 #createEmployeeButton:hover {
     background: var(--accent-hover);
-    transform: translateY(-1px);
 }
 
 .secondary-button {
@@ -150,10 +137,6 @@ button {
     padding: 11px 15px;
 }
 
-.secondary-button:hover {
-    background: var(--panel-hover);
-}
-
 .danger-button {
     background: #3a1d2a;
     color: var(--red);
@@ -161,12 +144,14 @@ button {
     padding: 11px 15px;
 }
 
-/* APPLICATION LAYOUT */
+/* APPLICATION */
 
 #app {
+    display: none;
     min-height: 100vh;
-    display: flex;
 }
+
+/* SIDEBAR */
 
 .sidebar {
     width: 255px;
@@ -193,7 +178,6 @@ button {
 .brand h2 {
     font-size: 19px;
     font-weight: 800;
-    letter-spacing: -.5px;
 }
 
 .brand span {
@@ -211,7 +195,7 @@ button {
 }
 
 .sidebar-heading {
-    color: #62738d;
+    color: #71829b;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 1.3px;
@@ -235,7 +219,7 @@ button {
 }
 
 .nav-item:hover {
-    background: #17243a;
+    background: var(--panel-hover);
     color: white;
 }
 
@@ -296,7 +280,6 @@ button {
 
 .topbar h1 {
     font-size: 23px;
-    font-weight: 700;
 }
 
 .topbar p {
@@ -309,6 +292,8 @@ button {
     align-items: center;
     gap: 14px;
 }
+
+/* PAGES */
 
 .page {
     display: none;
@@ -382,7 +367,7 @@ button {
     margin-top: 7px;
 }
 
-/* CONTENT CARDS */
+/* CARDS */
 
 .content-grid {
     display: grid;
@@ -435,7 +420,6 @@ th {
     font-size: 10px;
     text-transform: uppercase;
     letter-spacing: .8px;
-    font-weight: 700;
     text-align: left;
     padding: 13px 14px;
     border-bottom: 1px solid var(--border);
@@ -742,10 +726,6 @@ tbody tr:last-child td {
         grid-template-columns: 1fr;
     }
 
-    .topbar {
-        align-items: flex-start;
-    }
-
     .topbar h1 {
         font-size: 19px;
     }
@@ -761,4 +741,78 @@ tbody tr:last-child td {
     .card {
         padding: 16px;
     }
+}/* BUTTON DESIGN FIX */
+
+button {
+    font-family: 'Inter', sans-serif;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+/* SIGN OUT */
+
+#logoutButton {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    background: #291b29;
+    color: #ff8294;
+    border: 1px solid #59303e;
+    border-radius: 9px;
+    padding: 11px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 14px;
+}
+
+#logoutButton:hover {
+    background: #45232f;
+    border-color: #ff647c;
+    transform: translateY(-1px);
+}
+
+/* PRIMARY BUTTONS */
+
+.primary-button,
+#loginButton,
+#createEmployeeButton {
+    border: 1px solid #438cff;
+    box-shadow: 0 4px 14px #438cff20;
+}
+
+.primary-button:hover,
+#loginButton:hover,
+#createEmployeeButton:hover {
+    box-shadow: 0 5px 18px #438cff40;
+    transform: translateY(-2px);
+}
+
+/* SECONDARY BUTTONS */
+
+.secondary-button {
+    border: 1px solid var(--border);
+}
+
+.secondary-button:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+}
+
+/* DISABLED BUTTONS */
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* FOCUS ACCESSIBILITY */
+
+button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
 }

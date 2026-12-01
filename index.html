@@ -3,87 +3,94 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#080f1e">
+    <meta name="theme-color" content="#080d18">
     <title>NTCM TeamSite</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="/style.css">
 </head>
+
 <body>
 
 <!-- LOGIN -->
-<section id="loginPage" class="login-page">
+<div id="loginPage" class="login-page">
     <div class="login-card">
-        <div class="brand-mark">N</div>
-        <h1>NTCM <span>TeamSite</span></h1>
-        <p class="muted">Your workspace. Your team. One platform.</p>
+        <div class="brand">
+            <span class="brand-mark">N</span>
+            <div>
+                <h1>NTCM</h1>
+                <p>TEAM OPERATIONS</p>
+            </div>
+        </div>
+
+        <div class="login-heading">
+            <p class="eyebrow">EMPLOYEE PORTAL</p>
+            <h2>Welcome back.</h2>
+            <p>Sign in to access your workspace.</p>
+        </div>
 
         <form id="loginForm">
-            <label for="email">Work Email</label>
-            <input id="email" type="email" placeholder="you@ntcm.com" required>
+            <label for="email">Email address</label>
+            <input id="email" type="email" placeholder="name@company.com" required>
 
             <label for="password">Password</label>
             <input id="password" type="password" placeholder="Enter your password" required>
 
-            <button id="loginButton" type="submit" class="primary-btn">Sign In</button>
-            <p id="loginMessage" class="form-message"></p>
+            <p id="loginMessage" class="message"></p>
+
+            <button id="loginButton" type="submit">Sign In</button>
         </form>
 
-        <small>Authorised NTCM personnel only.</small>
+        <p class="login-footer">NTCM · Internal Use Only</p>
     </div>
-</section>
+</div>
 
 
 <!-- APPLICATION -->
-<div id="app" class="app-shell" hidden>
+<div id="app" class="app" hidden>
 
     <!-- SIDEBAR -->
     <aside id="sidebar" class="sidebar">
-        <div class="sidebar-brand">
-            <div class="brand-mark">N</div>
+
+        <div class="brand">
+            <span class="brand-mark">N</span>
             <div>
-                <strong>NTCM</strong>
-                <small>TEAM OPERATIONS</small>
+                <h1>NTCM</h1>
+                <p>TEAM OPERATIONS</p>
             </div>
         </div>
 
         <div class="sidebar-profile">
-            <div id="sidebarAvatar" class="avatar">E</div>
+            <div id="sidebarAvatar" class="avatar">N</div>
             <div>
                 <strong id="sidebarName">Employee</strong>
                 <small id="sidebarRole">Employee</small>
             </div>
         </div>
 
-        <div class="nav-heading">WORKSPACE</div>
-        <nav>
-            <button class="nav-item active" data-page="overview">◫ <span>Overview</span></button>
-            <button class="nav-item" data-page="attendance">◷ <span>My Attendance</span></button>
-            <button class="nav-item" data-page="tasks">☷ <span>My Tasks</span></button>
-            <button class="nav-item" data-page="projects">▦ <span>Projects</span></button>
-            <button class="nav-item" data-page="tickets">▤ <span>Support Tickets</span></button>
-        </nav>
+        <p class="sidebar-label">WORKSPACE</p>
 
-        <div class="nav-heading">ORGANISATION</div>
         <nav>
-            <button class="nav-item" data-page="departments">▥ <span>Departments</span></button>
-            <button class="nav-item" data-page="employees">♙ <span>Employee Directory</span></button>
-            <button class="nav-item" data-page="announcements">◉ <span>Announcements</span></button>
+            <button class="nav-item active" data-page="overview">Overview</button>
+            <button class="nav-item" data-page="attendance">My Attendance</button>
+            <button class="nav-item" data-page="tasks">My Tasks</button>
+            <button class="nav-item" data-page="projects">Projects</button>
+            <button class="nav-item" data-page="tickets">Support Tickets</button>
+            <button class="nav-item" data-page="departments">Departments</button>
+            <button class="nav-item" data-page="announcements">Announcements</button>
         </nav>
 
         <div id="managementNavigation">
-            <div class="nav-heading">MANAGEMENT</div>
+            <p class="sidebar-label">MANAGEMENT</p>
             <nav>
-                <button class="nav-item" data-page="management">▣ <span>Management</span></button>
-                <button class="nav-item" data-page="administration">⚙ <span>Administration</span></button>
+                <button class="nav-item" data-page="employees">Employee Directory</button>
+                <button class="nav-item" data-page="management">Management</button>
+                <button class="nav-item" data-page="administration">Administration</button>
             </nav>
         </div>
 
         <div class="sidebar-bottom">
-            <button id="logoutButton" class="logout-btn">↪ Sign Out</button>
-            <small>NTCM TeamSite · Internal Platform</small>
+            <button id="logoutButton" class="logout-button">Sign Out</button>
         </div>
+
     </aside>
 
 
@@ -91,311 +98,310 @@
     <main class="main-content">
 
         <header class="topbar">
-            <div class="topbar-left">
-                <button id="menuButton" class="menu-button">☰</button>
-                <div>
-                    <h2 id="currentPageName">Overview</h2>
-                    <p id="currentDate"></p>
-                </div>
+            <button id="menuButton" class="menu-button">☰</button>
+
+            <div>
+                <p class="eyebrow">NTCM WORKSPACE</p>
+                <h2 id="currentPageName">Overview</h2>
             </div>
 
-            <div class="topbar-right">
-                <div id="clockDisplay" class="clock-display">00:00:00</div>
-                <div id="topAvatar" class="avatar">E</div>
+            <div class="topbar-profile">
+                <div id="topAvatar" class="avatar">N</div>
             </div>
         </header>
 
 
-        <!-- OVERVIEW -->
-        <section id="page-overview" class="page active">
+        <div class="page-content">
 
-            <div class="welcome-banner">
-                <div>
-                    <span class="eyebrow">NTCM WORKSPACE</span>
-                    <h1>Welcome back, <span id="welcomeName">Employee</span>.</h1>
+            <!-- OVERVIEW -->
+            <section id="page-overview" class="page active">
+
+                <div class="welcome-card">
+                    <p class="eyebrow">YOUR WORKSPACE</p>
+                    <h2>Welcome, <span id="welcomeName">Employee</span>.</h2>
                     <p>Here's what's happening across your workspace.</p>
                 </div>
-                <div class="welcome-decoration">NTCM</div>
-            </div>
 
-            <div class="stats-grid">
-                <article class="stat-card">
-                    <span>Attendance</span>
-                    <strong id="statAttendance">Off</strong>
-                    <small>Current work session</small>
-                </article>
-                <article class="stat-card">
-                    <span>Open Tasks</span>
-                    <strong id="statTasks">0</strong>
-                    <small>Your assigned work</small>
-                </article>
-                <article class="stat-card">
-                    <span>Projects</span>
-                    <strong id="statProjects">0</strong>
-                    <small>Available projects</small>
-                </article>
-                <article class="stat-card">
-                    <span>Open Tickets</span>
-                    <strong id="statTickets">0</strong>
-                    <small>Support workload</small>
-                </article>
-            </div>
+                <div class="stats-grid">
+                    <article class="stat-card">
+                        <p>Attendance</p>
+                        <h3 id="statAttendance">Off</h3>
+                    </article>
 
-            <div class="content-grid">
-                <article class="card">
-                    <div class="card-header">
-                        <div>
-                            <h3>Attendance</h3>
-                            <p>Manage your current work session.</p>
-                        </div>
-                        <span id="attendanceBadge" class="badge">Not clocked in</span>
-                    </div>
+                    <article class="stat-card">
+                        <p>Active Tasks</p>
+                        <h3 id="statTasks">0</h3>
+                    </article>
 
-                    <p id="attendanceInfo">You haven't started your work session.</p>
+                    <article class="stat-card">
+                        <p>Projects</p>
+                        <h3 id="statProjects">0</h3>
+                    </article>
 
-                    <div class="button-row">
-                        <button id="clockInButton" class="primary-btn">Clock In</button>
-                        <button id="clockOutButton" class="secondary-btn" disabled>Clock Out</button>
-                    </div>
-                </article>
+                    <article class="stat-card">
+                        <p>Open Tickets</p>
+                        <h3 id="statTickets">0</h3>
+                    </article>
+                </div>
 
-                <article class="card">
-                    <div class="card-header">
-                        <div>
-                            <h3>My Profile</h3>
-                            <p>Your employee information.</p>
-                        </div>
-                    </div>
-                    <div class="profile-details">
-                        <div><span>Name</span><strong id="profileName">—</strong></div>
-                        <div><span>Role</span><strong id="profileRole">—</strong></div>
-                        <div><span>Department</span><strong id="profileDepartment">—</strong></div>
-                        <div><span>Status</span><strong id="profileStatus">—</strong></div>
-                    </div>
-                </article>
-            </div>
-
-            <div class="content-grid">
-                <article class="card">
-                    <div class="card-header">
+                <div class="content-grid">
+                    <article class="panel">
                         <h3>Recent Tasks</h3>
-                        <button class="text-btn" data-goto="tasks">View all</button>
+                        <div id="recentTasks"></div>
+                    </article>
+
+                    <article class="panel">
+                        <h3>Recent Announcements</h3>
+                        <div id="recentAnnouncements"></div>
+                    </article>
+                </div>
+
+                <article class="panel profile-panel">
+                    <h3>My Profile</h3>
+
+                    <div class="profile-details">
+                        <p>Name: <strong id="profileName">—</strong></p>
+                        <p>Role: <strong id="profileRole">—</strong></p>
+                        <p>Department: <strong id="profileDepartment">—</strong></p>
+                        <p>Status: <strong id="profileStatus">—</strong></p>
                     </div>
-                    <div id="recentTasks"></div>
                 </article>
 
-                <article class="card">
-                    <div class="card-header">
-                        <h3>Announcements</h3>
-                        <button class="text-btn" data-goto="announcements">View all</button>
+            </section>
+
+
+            <!-- ATTENDANCE -->
+            <section id="page-attendance" class="page">
+
+                <div class="page-heading">
+                    <h2>My Attendance</h2>
+                    <p>Manage your daily work sessions.</p>
+                </div>
+
+                <article class="panel">
+                    <div class="attendance-header">
+                        <div>
+                            <p class="eyebrow">CURRENT STATUS</p>
+                            <h2 id="attendanceBadge">Not clocked in</h2>
+                            <p id="attendanceInfo">You haven't started your work session.</p>
+                        </div>
+
+                        <div class="attendance-actions">
+                            <button id="clockInButton">Clock In</button>
+                            <button id="clockOutButton" disabled>Clock Out</button>
+                        </div>
                     </div>
-                    <div id="recentAnnouncements"></div>
+
+                    <div class="clock-display" id="clockDisplay">00:00:00</div>
+                    <p id="currentDate"></p>
                 </article>
-            </div>
-        </section>
 
+                <article class="panel">
+                    <h3>Attendance History</h3>
 
-        <!-- ATTENDANCE -->
-        <section id="page-attendance" class="page">
-            <div class="page-heading">
-                <h1>My Attendance</h1>
-                <p>Review your work sessions and attendance history.</p>
-            </div>
-            <article class="card">
-                <div class="table-wrapper">
-                    <table>
-                        <thead>
-                            <tr><th>Date</th><th>Clock In</th><th>Clock Out</th><th>Duration</th></tr>
-                        </thead>
-                        <tbody id="attendanceTable"></tbody>
-                    </table>
-                </div>
-            </article>
-        </section>
-
-
-        <!-- TASKS -->
-        <section id="page-tasks" class="page">
-            <div class="page-heading">
-                <h1>My Tasks</h1>
-                <p>Keep track of your assigned responsibilities.</p>
-            </div>
-            <div id="tasksList" class="stack-list"></div>
-        </section>
-
-
-        <!-- PROJECTS -->
-        <section id="page-projects" class="page">
-            <div class="page-heading">
-                <h1>Projects</h1>
-                <p>Explore active and upcoming NTCM projects.</p>
-            </div>
-            <div id="projectsGrid" class="cards-grid"></div>
-        </section>
-
-
-        <!-- TICKETS -->
-        <section id="page-tickets" class="page">
-            <div class="page-heading">
-                <h1>Support Tickets</h1>
-                <p>Monitor client support requests.</p>
-            </div>
-            <article class="card">
-                <div class="table-wrapper">
-                    <table>
-                        <thead>
-                            <tr><th>Subject</th><th>Client</th><th>Priority</th><th>Status</th><th>Created</th></tr>
-                        </thead>
-                        <tbody id="ticketsTable"></tbody>
-                    </table>
-                </div>
-            </article>
-        </section>
-
-
-        <!-- DEPARTMENTS -->
-        <section id="page-departments" class="page">
-            <div class="page-heading">
-                <h1>Departments</h1>
-                <p>Explore the teams that make up NTCM.</p>
-            </div>
-            <div id="departmentsGrid" class="cards-grid"></div>
-        </section>
-
-
-        <!-- EMPLOYEES -->
-        <section id="page-employees" class="page">
-            <div class="page-heading">
-                <h1>Employee Directory</h1>
-                <p>Organisation personnel and department information.</p>
-            </div>
-            <article class="card">
-                <div class="table-wrapper">
-                    <table>
-                        <thead>
-                            <tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Status</th></tr>
-                        </thead>
-                        <tbody id="employeesTable"></tbody>
-                    </table>
-                </div>
-            </article>
-        </section>
-
-
-        <!-- ANNOUNCEMENTS -->
-        <section id="page-announcements" class="page">
-            <div class="page-heading">
-                <h1>Announcements</h1>
-                <p>Important updates from NTCM management.</p>
-            </div>
-            <div id="announcementsList" class="stack-list"></div>
-        </section>
-
-
-        <!-- MANAGEMENT -->
-        <section id="page-management" class="page">
-            <div class="page-heading">
-                <h1>Management Overview</h1>
-                <p>Organisation-wide operational overview.</p>
-            </div>
-
-            <div class="stats-grid">
-                <article class="stat-card"><span>Employees</span><strong id="managementEmployees">0</strong></article>
-                <article class="stat-card"><span>Departments</span><strong id="managementDepartments">0</strong></article>
-                <article class="stat-card"><span>Active Projects</span><strong id="managementProjects">0</strong></article>
-                <article class="stat-card"><span>Open Tickets</span><strong id="managementTickets">0</strong></article>
-            </div>
-
-            <article class="card">
-                <div class="card-header">
-                    <h3>Management workspace</h3>
-                    <button class="primary-btn" data-goto="administration">Open Administration</button>
-                </div>
-                <p>Manage employee access and organisation operations through the Administration Centre.</p>
-            </article>
-        </section>
-
-
-        <!-- ADMINISTRATION -->
-        <section id="page-administration" class="page">
-            <div class="page-heading">
-                <span class="eyebrow">AUTHORISED MANAGEMENT</span>
-                <h1>Administration Centre</h1>
-                <p>Manage employee access and organisation membership.</p>
-            </div>
-
-            <article class="card">
-                <div class="card-header">
-                    <div>
-                        <h3>Add New Employee</h3>
-                        <p>Invite a new member to the NTCM workspace.</p>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Clock In</th>
+                                    <th>Clock Out</th>
+                                    <th>Duration</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendanceTable"></tbody>
+                        </table>
                     </div>
-                    <span class="badge">Management</span>
+                </article>
+
+            </section>
+
+
+            <!-- TASKS -->
+            <section id="page-tasks" class="page">
+                <div class="page-heading">
+                    <h2>My Tasks</h2>
+                    <p>Tasks assigned to you and tasks you've created.</p>
                 </div>
 
-                <form id="createEmployeeForm" class="employee-form">
-                    <div class="form-grid">
-                        <div>
-                            <label for="newEmployeeName">Full Name</label>
-                            <input id="newEmployeeName" type="text" placeholder="Enter full name" required>
-                        </div>
+                <article class="panel">
+                    <div id="tasksList"></div>
+                </article>
+            </section>
 
-                        <div>
-                            <label for="newEmployeeEmail">Work Email</label>
-                            <input id="newEmployeeEmail" type="email" placeholder="employee@example.com" required>
-                        </div>
 
-                        <div>
-                            <label for="newEmployeeDepartment">Department</label>
-                            <select id="newEmployeeDepartment" required>
-                                <option value="">Select Department</option>
-                                <option>Development</option>
-                                <option>UI/UX Design</option>
-                                <option>Customer Support</option>
-                                <option>Quality Assurance</option>
-                                <option>Management</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label for="newEmployeeRole">Employee Role</label>
-                            <select id="newEmployeeRole" required>
-                                <option value="">Select Role</option>
-                                <option>Director</option>
-                                <option>Administrator</option>
-                                <option>Department Manager</option>
-                                <option>Senior Employee</option>
-                                <option>Employee</option>
-                                <option>Trainee</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <button id="createEmployeeButton" type="submit" class="primary-btn">
-                        Send Employee Invitation
-                    </button>
-
-                    <p id="createEmployeeMessage" class="form-message" aria-live="polite"></p>
-                </form>
-            </article>
-
-            <article class="card">
-                <div class="card-header">
-                    <div>
-                        <h3>Employee Management</h3>
-                        <p>Review current employee records.</p>
-                    </div>
-                    <button class="secondary-btn" data-goto="employees">View Directory</button>
+            <!-- PROJECTS -->
+            <section id="page-projects" class="page">
+                <div class="page-heading">
+                    <h2>Projects</h2>
+                    <p>Explore active company projects.</p>
                 </div>
-                <p>Employee role changes, account deactivation and profile editing will be added here next.</p>
-            </article>
-        </section>
 
+                <div id="projectsGrid" class="cards-grid"></div>
+            </section>
+
+
+            <!-- TICKETS -->
+            <section id="page-tickets" class="page">
+                <div class="page-heading">
+                    <h2>Support Tickets</h2>
+                    <p>View accessible client support tickets.</p>
+                </div>
+
+                <article class="panel">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Subject</th>
+                                    <th>Client</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ticketsTable"></tbody>
+                        </table>
+                    </div>
+                </article>
+            </section>
+
+
+            <!-- DEPARTMENTS -->
+            <section id="page-departments" class="page">
+                <div class="page-heading">
+                    <h2>Departments</h2>
+                    <p>Explore NTCM departments.</p>
+                </div>
+
+                <div id="departmentsGrid" class="cards-grid"></div>
+            </section>
+
+
+            <!-- ANNOUNCEMENTS -->
+            <section id="page-announcements" class="page">
+                <div class="page-heading">
+                    <h2>Announcements</h2>
+                    <p>Company updates and important notices.</p>
+                </div>
+
+                <div id="announcementsList"></div>
+            </section>
+
+
+            <!-- EMPLOYEES -->
+            <section id="page-employees" class="page">
+                <div class="page-heading">
+                    <h2>Employee Directory</h2>
+                    <p>View company employee information.</p>
+                </div>
+
+                <article class="panel">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Department</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employeesTable"></tbody>
+                        </table>
+                    </div>
+                </article>
+            </section>
+
+
+            <!-- MANAGEMENT -->
+            <section id="page-management" class="page">
+                <div class="page-heading">
+                    <h2>Management</h2>
+                    <p>Company operations and workforce overview.</p>
+                </div>
+
+                <div class="stats-grid">
+                    <article class="stat-card">
+                        <p>Employees</p>
+                        <h3 id="managementEmployees">0</h3>
+                    </article>
+
+                    <article class="stat-card">
+                        <p>Departments</p>
+                        <h3 id="managementDepartments">0</h3>
+                    </article>
+
+                    <article class="stat-card">
+                        <p>Active Projects</p>
+                        <h3 id="managementProjects">0</h3>
+                    </article>
+
+                    <article class="stat-card">
+                        <p>Open Tickets</p>
+                        <h3 id="managementTickets">0</h3>
+                    </article>
+                </div>
+            </section>
+
+
+            <!-- ADMINISTRATION -->
+            <section id="page-administration" class="page">
+                <div class="page-heading">
+                    <h2>Administration</h2>
+                    <p>Manage employee access and company operations.</p>
+                </div>
+
+                <article class="panel">
+                    <h3>Create Employee Account</h3>
+                    <p>Send an invitation to a new NTCM employee.</p>
+
+                    <form id="createEmployeeForm">
+
+                        <label for="newEmployeeName">Full Name</label>
+                        <input id="newEmployeeName" type="text" required>
+
+                        <label for="newEmployeeEmail">Email Address</label>
+                        <input id="newEmployeeEmail" type="email" required>
+
+                        <label for="newEmployeeRole">Employee Role</label>
+                        <select id="newEmployeeRole" required>
+                            <option value="Trainee">Trainee</option>
+                            <option value="Employee">Employee</option>
+                            <option value="Senior Employee">Senior Employee</option>
+                            <option value="Department Manager">Department Manager</option>
+                            <option value="Administrator">Administrator</option>
+                            <option value="Director">Director</option>
+                        </select>
+
+                        <label for="newEmployeeDepartment">Department</label>
+                        <select id="newEmployeeDepartment" required>
+                            <option value="Development">Development</option>
+                            <option value="UI/UX Design">UI/UX Design</option>
+                            <option value="Customer Support">Customer Support</option>
+                            <option value="Quality Assurance">Quality Assurance</option>
+                            <option value="Management">Management</option>
+                        </select>
+
+                        <p id="createEmployeeMessage" aria-live="polite"></p>
+
+                        <button id="createEmployeeButton" type="submit">
+                            Send Employee Invitation
+                        </button>
+
+                    </form>
+                </article>
+            </section>
+
+        </div>
     </main>
 </div>
 
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="./script.js"></script>
+<div id="toast" class="toast"></div>
+
+<script type="module" src="/script.js"></script>
+
 </body>
 </html>

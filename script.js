@@ -910,5 +910,5 @@ $("createEmployeeForm").addEventListener("submit", async (event) => {
     } finally {
         button.disabled = false;
         button.textContent = "Send Employee Invitation";
-    }
+    } 
 });
