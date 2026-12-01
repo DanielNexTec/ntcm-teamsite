@@ -1,5 +1,11 @@
 import { supabase } from "./supabase.js";
 
+/* =========================================
+   NTCM TEAMSITE — MAIN APPLICATION SCRIPT
+========================================= */
+
+console.log("[NTCM] TeamSite script loaded.");
+
 const $ = (id) => document.getElementById(id);
 
 let currentUser = null;
@@ -7,6 +13,7 @@ let currentProfile = null;
 let activeAttendance = null;
 let clockInterval = null;
 let toastTimeout = null;
+let startingApplication = false;
 
 const managementRoles = [
     "Owner",
@@ -28,10 +35,62 @@ const pageNames = {
 };
 
 
-/* TOAST */
+/* =========================================
+   DOM HELPERS
+========================================= */
+
+function setText(id, value) {
+    const element = $(id);
+    if (element) element.textContent = value ?? "";
+}
+
+function setHTML(id, value) {
+    const element = $(id);
+    if (element) element.innerHTML = value;
+}
+
+function setHidden(id, value) {
+    const element = $(id);
+    if (element) element.hidden = value;
+}
+
+function setDisabled(id, value) {
+    const element = $(id);
+    if (element) element.disabled = value;
+}
+
+function addListener(id, event, callback) {
+    const element = $(id);
+
+    if (element) {
+        element.addEventListener(event, callback);
+    } else {
+        console.warn(`[NTCM] Missing HTML element: #${id}`);
+    }
+}
+
+function showLoginMessage(message, type = "error") {
+    const element = $("loginMessage");
+
+    if (!element) {
+        console.error("[NTCM] Login message element is missing:", message);
+        return;
+    }
+
+    element.textContent = message;
+    element.style.color =
+        type === "success" ? "#22c55e" : "#ef4444";
+    element.style.display = "block";
+}
+
+
+/* =========================================
+   UTILITIES
+========================================= */
 
 function showToast(message) {
     const toast = $("toast");
+    if (!toast) return;
 
     toast.textContent = message;
     toast.classList.add("show");
@@ -43,303 +102,54 @@ function showToast(message) {
     }, 3000);
 }
 
-
-/* DATE */
-
 function updateDate() {
-    $("currentDate").textContent =
-        new Date().toLocaleDateString("en-IN", {
+    const element = $("currentDate");
+    if (!element) return;
+
+    element.textContent = new Date().toLocaleDateString(
+        "en-IN",
+        {
             weekday: "long",
             day: "numeric",
             month: "long",
             year: "numeric"
-        });
+        }
+    );
 }
-
-
-/* CLOCK */
 
 function updateClock() {
-    $("clockDisplay").textContent =
-        new Date().toLocaleTimeString("en-IN", {
-            hour12: false
-        });
-}
+    const element = $("clockDisplay");
+    if (!element) return;
 
-
-/* PAGE NAVIGATION */
-
-function navigateTo(page) {
-    const allowedPages = [
-        "overview",
-        "attendance",
-        "tasks",
-        "projects",
-        "tickets",
-        "departments",
-        "employees",
-        "announcements"
-    ];
-
-    const isManagement = managementRoles.includes(currentProfile?.role);
-
-    if (
-        ["management", "administration"].includes(page) &&
-        !isManagement
-    ) {
-        showToast("You do not have permission to access this page.");
-        return;
-    }
-
-    if (!allowedPages.includes(page) &&
-        !["management", "administration"].includes(page)) {
-        return;
-    }
-
-    document.querySelectorAll(".page").forEach(section => {
-        section.classList.remove("active");
-    });
-
-    document.querySelectorAll(".nav-item").forEach(button => {
-        button.classList.remove("active");
-    });
-
-    const target = $(`page-${page}`);
-
-    if (!target) return;
-
-    target.classList.add("active");
-
-    const navButton = document.querySelector(
-        `.nav-item[data-page="${page}"]`
+    element.textContent = new Date().toLocaleTimeString(
+        "en-IN",
+        { hour12: false }
     );
-
-    if (navButton) {
-        navButton.classList.add("active");
-    }
-
-    $("currentPageName").textContent =
-        pageNames[page] || page;
-
-    $("sidebar").classList.remove("open");
-
-    loadPageData(page);
 }
-
-
-/* PROFILE */
-
-async function loadProfile(user) {
-    const { data, error } = await supabase
-        .from("employee_profiles")
-        .select("*")
-        .eq("id", user.id)
-        .single();
-
-    if (error || !data) {
-        throw new Error(
-            "Your employee profile could not be loaded."
-        );
-    }
-
-    if (!data.is_active) {
-        await supabase.auth.signOut();
-
-        throw new Error(
-            "Your employee account is inactive."
-        );
-    }
-
-    currentProfile = data;
-
-    const name = data.full_name || "Employee";
-    const initial = name.charAt(0).toUpperCase();
-
-    $("sidebarName").textContent = name;
-    $("sidebarRole").textContent = data.role;
-
-    $("sidebarAvatar").textContent = initial;
-    $("topAvatar").textContent = initial;
-
-    $("welcomeName").textContent = name.split(" ")[0];
-
-    $("profileName").textContent = name;
-    $("profileRole").textContent = data.role;
-    $("profileDepartment").textContent =
-        data.department || "Unassigned";
-
-    $("profileStatus").textContent = "Active";
-
-    $("managementNavigation").hidden =
-        !managementRoles.includes(data.role);
-}
-
-
-/* LOGIN */
-
-$("loginForm").addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    const button = $("loginButton");
-
-    button.disabled = true;
-    button.textContent = "Signing in...";
-
-    $("loginMessage").textContent = "";
-
-    try {
-        const email = $("email").value.trim();
-        const password = $("password").value;
-
-        const { data, error } =
-            await supabase.auth.signInWithPassword({
-                email,
-                password
-            });
-
-        if (error) throw error;
-
-        await startApplication(data.user);
-
-    } catch (error) {
-        $("loginMessage").textContent =
-            error.message || "Unable to sign in.";
-
-        await supabase.auth.signOut();
-
-    } finally {
-        button.disabled = false;
-        button.textContent = "Sign In";
-    }
-});
-
-
-/* LOGOUT */
-
-$("logoutButton").addEventListener("click", async () => {
-    const { error } = await supabase.auth.signOut();
-
-    if (error) {
-        showToast(error.message);
-        return;
-    }
-
-    stopClock();
-
-    currentUser = null;
-    currentProfile = null;
-    activeAttendance = null;
-
-    $("app").hidden = true;
-    $("loginPage").hidden = false;
-
-    $("loginForm").reset();
-
-    showToast("You have signed out.");
-});
-
-
-/* APPLICATION START */
-
-async function startApplication(user) {
-    try {
-        currentUser = user;
-
-        await loadProfile(user);
-
-        $("loginPage").hidden = true;
-        $("app").hidden = false;
-
-        updateDate();
-        updateClock();
-
-        startClock();
-
-        await loadDashboard();
-
-        navigateTo("overview");
-
-    } catch (error) {
-        console.error(error);
-
-        $("loginMessage").textContent =
-            error.message || "Unable to load your workspace.";
-
-        $("loginPage").hidden = false;
-        $("app").hidden = true;
-
-        await supabase.auth.signOut();
-    }
-}
-
-
-/* AUTH INITIALISATION */
-
-async function initialise() {
-    const { data, error } = await supabase.auth.getSession();
-
-    if (error) {
-        showToast(error.message);
-        return;
-    }
-
-    if (data.session) {
-        await startApplication(data.session.user);
-    }
-}
-
-
-/* AUTH STATE */
-
-supabase.auth.onAuthStateChange((event, session) => {
-    if (event === "SIGNED_OUT") {
-        stopClock();
-
-        currentUser = null;
-        currentProfile = null;
-        activeAttendance = null;
-
-        $("app").hidden = true;
-        $("loginPage").hidden = false;
-    }
-});
-
-
-/* CLOCK TIMER */
-
-function startClock() {
-    stopClock();
-
-    clockInterval = setInterval(updateClock, 1000);
-}
-
-function stopClock() {
-    if (clockInterval) {
-        clearInterval(clockInterval);
-        clockInterval = null;
-    }
-}
-
-
-/* DATABASE HELPERS */
 
 function formatDate(value) {
     if (!value) return "—";
 
-    return new Date(value).toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric"
-    });
+    return new Date(value).toLocaleDateString(
+        "en-IN",
+        {
+            day: "numeric",
+            month: "short",
+            year: "numeric"
+        }
+    );
 }
 
 function formatTime(value) {
     if (!value) return "—";
 
-    return new Date(value).toLocaleTimeString("en-IN", {
-        hour: "2-digit",
-        minute: "2-digit"
-    });
+    return new Date(value).toLocaleTimeString(
+        "en-IN",
+        {
+            hour: "2-digit",
+            minute: "2-digit"
+        }
+    );
 }
 
 function escapeHTML(value) {
@@ -363,11 +173,397 @@ function emptyRow(columns, message) {
 }
 
 function emptyMessage(message) {
-    return `<div class="empty-state">${escapeHTML(message)}</div>`;
+    return `
+        <div class="empty-state">
+            ${escapeHTML(message)}
+        </div>
+    `;
 }
 
 
-/* ATTENDANCE */
+/* =========================================
+   CLOCK
+========================================= */
+
+function startClock() {
+    stopClock();
+
+    updateClock();
+
+    clockInterval = setInterval(updateClock, 1000);
+}
+
+function stopClock() {
+    if (clockInterval) {
+        clearInterval(clockInterval);
+        clockInterval = null;
+    }
+}
+
+
+/* =========================================
+   EMPLOYEE PROFILE
+========================================= */
+
+async function loadProfile(user) {
+    console.log("[NTCM] Loading employee profile:", user.id);
+
+    const { data, error } = await supabase
+        .from("employee_profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single();
+
+    if (error) {
+        console.error("[NTCM] Profile loading failed:", error);
+
+        throw new Error(
+            `Could not load employee profile: ${error.message} (${error.code})`
+        );
+    }
+
+    if (!data) {
+        throw new Error(
+            "No employee profile is linked to this account."
+        );
+    }
+
+    if (!data.is_active) {
+        throw new Error(
+            "Your employee account is currently inactive."
+        );
+    }
+
+    currentProfile = data;
+
+    const name = data.full_name || "Employee";
+    const initial = name.charAt(0).toUpperCase();
+
+    setText("sidebarName", name);
+    setText("sidebarRole", data.role);
+    setText("sidebarAvatar", initial);
+    setText("topAvatar", initial);
+
+    setText("welcomeName", name.split(" ")[0]);
+
+    setText("profileName", name);
+    setText("profileRole", data.role);
+    setText("profileDepartment", data.department || "Unassigned");
+    setText("profileStatus", "Active");
+
+    setHidden(
+        "managementNavigation",
+        !managementRoles.includes(data.role)
+    );
+
+    console.log("[NTCM] Profile loaded successfully.");
+
+    return data;
+}
+
+
+/* =========================================
+   APPLICATION START
+========================================= */
+
+async function startApplication(user) {
+    if (startingApplication) {
+        console.warn("[NTCM] Application startup already running.");
+        return;
+    }
+
+    startingApplication = true;
+
+    try {
+        currentUser = user;
+
+        console.log("[NTCM] Starting application.");
+        console.log("[NTCM] User:", user.email);
+        console.log("[NTCM] UID:", user.id);
+
+        // Verify employee profile first.
+        await loadProfile(user);
+
+        console.log("[NTCM] Employee profile verified.");
+
+        // Display workspace.
+        setHidden("loginPage", true);
+        setHidden("app", false);
+
+        updateDate();
+        startClock();
+
+        navigateTo("overview", false);
+
+        // Load dashboard information.
+        await loadDashboard();
+
+        console.log("[NTCM] Application started successfully.");
+
+    } catch (error) {
+        console.error("[NTCM] APPLICATION ERROR:", error);
+
+        stopClock();
+
+        currentUser = null;
+        currentProfile = null;
+
+        setHidden("app", true);
+        setHidden("loginPage", false);
+
+        showLoginMessage(
+            "Workspace error: " +
+            (error.message || "Unknown error")
+        );
+
+        // Preserve the Supabase session for diagnosis.
+        throw error;
+
+    } finally {
+        startingApplication = false;
+    }
+}
+
+
+/* =========================================
+   LOGIN
+========================================= */
+
+addListener("loginForm", "submit", async (event) => {
+    event.preventDefault();
+
+    const button = $("loginButton");
+
+    if (!button || button.disabled) return;
+
+    button.disabled = true;
+    button.textContent = "Signing in...";
+
+    showLoginMessage("");
+
+    try {
+        const email = $("email")?.value.trim();
+        const password = $("password")?.value;
+
+        if (!email || !password) {
+            throw new Error(
+                "Please enter your email and password."
+            );
+        }
+
+        console.log("[NTCM] Authenticating with Supabase...");
+
+        const { data, error } =
+            await supabase.auth.signInWithPassword({
+                email,
+                password
+            });
+
+        if (error) {
+            console.error("[NTCM] AUTH ERROR:", error);
+            throw error;
+        }
+
+        if (!data?.user) {
+            throw new Error(
+                "Authentication succeeded, but no user was returned."
+            );
+        }
+
+        console.log("[NTCM] Authentication successful.");
+        console.log("[NTCM] Authenticated UID:", data.user.id);
+
+        await startApplication(data.user);
+
+    } catch (error) {
+        console.error("[NTCM] LOGIN FAILED:", error);
+
+        showLoginMessage(
+            error.message || "Unable to sign in."
+        );
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "Sign In";
+    }
+});
+
+
+/* =========================================
+   LOGOUT
+========================================= */
+
+addListener("logoutButton", "click", async () => {
+    const button = $("logoutButton");
+
+    if (button) button.disabled = true;
+
+    try {
+        const { error } = await supabase.auth.signOut();
+
+        if (error) throw error;
+
+        stopClock();
+
+        currentUser = null;
+        currentProfile = null;
+        activeAttendance = null;
+
+        setHidden("app", true);
+        setHidden("loginPage", false);
+
+        $("loginForm")?.reset();
+
+        showToast("You have signed out.");
+
+    } catch (error) {
+        console.error("[NTCM] LOGOUT ERROR:", error);
+
+        showToast(
+            error.message || "Unable to sign out."
+        );
+
+    } finally {
+        if (button) button.disabled = false;
+    }
+});
+
+
+/* =========================================
+   SESSION INITIALISATION
+========================================= */
+
+async function initialise() {
+    console.log("[NTCM] Initialising TeamSite...");
+
+    try {
+        const { data, error } =
+            await supabase.auth.getSession();
+
+        if (error) throw error;
+
+        if (data.session?.user) {
+            console.log("[NTCM] Existing session found.");
+
+            await startApplication(data.session.user);
+
+        } else {
+            console.log("[NTCM] No active session.");
+
+            setHidden("app", true);
+            setHidden("loginPage", false);
+        }
+
+    } catch (error) {
+        console.error("[NTCM] SESSION ERROR:", error);
+
+        setHidden("app", true);
+        setHidden("loginPage", false);
+
+        showLoginMessage(
+            error.message || "Unable to restore your session."
+        );
+    }
+}
+
+
+/* =========================================
+   AUTH STATE LISTENER
+========================================= */
+
+supabase.auth.onAuthStateChange((event) => {
+    console.log("[NTCM] Auth event:", event);
+
+    if (event === "SIGNED_OUT") {
+        stopClock();
+
+        currentUser = null;
+        currentProfile = null;
+        activeAttendance = null;
+
+        setHidden("app", true);
+        setHidden("loginPage", false);
+    }
+});
+
+
+/* =========================================
+   NAVIGATION
+========================================= */
+
+function navigateTo(page, loadData = true) {
+    const allowedPages = [
+        "overview",
+        "attendance",
+        "tasks",
+        "projects",
+        "tickets",
+        "departments",
+        "employees",
+        "announcements"
+    ];
+
+    const isManagement =
+        managementRoles.includes(currentProfile?.role);
+
+    if (
+        ["management", "administration"].includes(page) &&
+        !isManagement
+    ) {
+        showToast(
+            "You do not have permission to access this page."
+        );
+        return;
+    }
+
+    if (
+        !allowedPages.includes(page) &&
+        !["management", "administration"].includes(page)
+    ) {
+        return;
+    }
+
+    document.querySelectorAll(".page").forEach(section => {
+        section.classList.remove("active");
+    });
+
+    document.querySelectorAll(".nav-item").forEach(button => {
+        button.classList.remove("active");
+    });
+
+    const target = $(`page-${page}`);
+
+    if (!target) {
+        console.error("[NTCM] Missing page:", `page-${page}`);
+
+        showToast(`Page not found: ${page}`);
+        return;
+    }
+
+    target.classList.add("active");
+
+    const navButton = document.querySelector(
+        `.nav-item[data-page="${page}"]`
+    );
+
+    navButton?.classList.add("active");
+
+    setText("currentPageName", pageNames[page] || page);
+
+    $("sidebar")?.classList.remove("open");
+
+    if (loadData) {
+        loadPageData(page).catch(error => {
+            console.error("[NTCM] PAGE ERROR:", error);
+            showToast("Unable to load page information.");
+        });
+    }
+}
+
+
+/* =========================================
+   ATTENDANCE
+========================================= */
 
 async function loadAttendance() {
     const { data, error } = await supabase
@@ -378,7 +574,7 @@ async function loadAttendance() {
         .limit(50);
 
     if (error) {
-        console.error(error);
+        console.error("[NTCM] ATTENDANCE ERROR:", error);
         showToast("Unable to load attendance.");
         return [];
     }
@@ -393,33 +589,38 @@ async function loadAttendance() {
     return records;
 }
 
-
 function updateAttendanceInterface(records) {
     const active = activeAttendance;
 
-    $("attendanceBadge").textContent =
-        active ? "Currently working" : "Not clocked in";
+    setText(
+        "attendanceBadge",
+        active ? "Currently working" : "Not clocked in"
+    );
 
-    $("attendanceInfo").textContent =
+    setText(
+        "attendanceInfo",
         active
             ? `Started at ${formatTime(active.clock_in)}`
-            : "You haven't started your work session.";
+            : "You haven't started your work session."
+    );
 
-    $("clockInButton").disabled = !!active;
-    $("clockOutButton").disabled = !active;
+    setDisabled("clockInButton", !!active);
+    setDisabled("clockOutButton", !active);
 
-    $("statAttendance").textContent =
-        active ? "Active" : "Off";
+    setText("statAttendance", active ? "Active" : "Off");
 
-    $("attendanceTable").innerHTML =
+    setHTML(
+        "attendanceTable",
         records.length
             ? records.map(record => {
                 const duration = record.clock_out
                     ? Math.max(
                         0,
                         Math.round(
-                            (new Date(record.clock_out) -
-                            new Date(record.clock_in)) / 60000
+                            (
+                                new Date(record.clock_out) -
+                                new Date(record.clock_in)
+                            ) / 60000
                         )
                     ) + " min"
                     : "In progress";
@@ -433,16 +634,14 @@ function updateAttendanceInterface(records) {
                     </tr>
                 `;
             }).join("")
-            : emptyRow(4, "No attendance records yet.");
+            : emptyRow(4, "No attendance records yet.")
+    );
 }
 
+addListener("clockInButton", "click", async () => {
+    if (!currentUser || activeAttendance) return;
 
-$("clockInButton").addEventListener("click", async () => {
-    if (activeAttendance) return;
-
-    const button = $("clockInButton");
-
-    button.disabled = true;
+    setDisabled("clockInButton", true);
 
     const { error } = await supabase
         .from("attendance")
@@ -451,8 +650,9 @@ $("clockInButton").addEventListener("click", async () => {
         });
 
     if (error) {
+        console.error("[NTCM] CLOCK IN ERROR:", error);
         showToast("Clock in failed: " + error.message);
-        button.disabled = false;
+        setDisabled("clockInButton", false);
         return;
     }
 
@@ -461,13 +661,10 @@ $("clockInButton").addEventListener("click", async () => {
     await loadAttendance();
 });
 
+addListener("clockOutButton", "click", async () => {
+    if (!currentUser || !activeAttendance) return;
 
-$("clockOutButton").addEventListener("click", async () => {
-    if (!activeAttendance) return;
-
-    const button = $("clockOutButton");
-
-    button.disabled = true;
+    setDisabled("clockOutButton", true);
 
     const { error } = await supabase
         .from("attendance")
@@ -479,8 +676,9 @@ $("clockOutButton").addEventListener("click", async () => {
         .is("clock_out", null);
 
     if (error) {
+        console.error("[NTCM] CLOCK OUT ERROR:", error);
         showToast("Clock out failed: " + error.message);
-        button.disabled = false;
+        setDisabled("clockOutButton", false);
         return;
     }
 
@@ -490,7 +688,9 @@ $("clockOutButton").addEventListener("click", async () => {
 });
 
 
-/* TASKS */
+/* =========================================
+   TASKS
+========================================= */
 
 async function loadTasks() {
     const { data, error } = await supabase
@@ -502,37 +702,40 @@ async function loadTasks() {
         .order("created_at", { ascending: false });
 
     if (error) {
-        console.error(error);
+        console.error("[NTCM] TASK ERROR:", error);
 
-        $("tasksList").innerHTML =
-            emptyMessage("Unable to load tasks.");
+        setHTML(
+            "tasksList",
+            emptyMessage("Unable to load tasks.")
+        );
 
         return [];
     }
 
     const tasks = data || [];
 
-    $("statTasks").textContent = tasks.filter(
-        task => task.status !== "Completed"
-    ).length;
+    setText(
+        "statTasks",
+        tasks.filter(task => task.status !== "Completed").length
+    );
 
-    const html = tasks.length
-        ? tasks.map(task => `
-            <div class="list-item">
-                <strong>${escapeHTML(task.title)}</strong>
-                <p>
-                    ${escapeHTML(task.status)}
-                    · ${escapeHTML(task.priority)}
-                </p>
-                ${task.description
-                    ? `<p>${escapeHTML(task.description)}</p>`
-                    : ""}
-            </div>
-        `).join("")
-        : emptyMessage("No tasks assigned yet.");
+    setHTML(
+        "tasksList",
+        tasks.length
+            ? tasks.map(task => `
+                <div class="list-item">
+                    <strong>${escapeHTML(task.title)}</strong>
+                    <p>${escapeHTML(task.status)} · ${escapeHTML(task.priority)}</p>
+                    ${task.description
+                        ? `<p>${escapeHTML(task.description)}</p>`
+                        : ""}
+                </div>
+            `).join("")
+            : emptyMessage("No tasks assigned yet.")
+    );
 
-    $("tasksList").innerHTML = html;
-    $("recentTasks").innerHTML =
+    setHTML(
+        "recentTasks",
         tasks.length
             ? tasks.slice(0, 4).map(task => `
                 <div class="list-item">
@@ -540,13 +743,16 @@ async function loadTasks() {
                     <p>${escapeHTML(task.status)} · ${escapeHTML(task.priority)}</p>
                 </div>
             `).join("")
-            : emptyMessage("No recent tasks.");
+            : emptyMessage("No recent tasks.")
+    );
 
     return tasks;
 }
 
 
-/* PROJECTS */
+/* =========================================
+   PROJECTS
+========================================= */
 
 async function loadProjects() {
     const { data, error } = await supabase
@@ -555,19 +761,22 @@ async function loadProjects() {
         .order("created_at", { ascending: false });
 
     if (error) {
-        console.error(error);
+        console.error("[NTCM] PROJECT ERROR:", error);
 
-        $("projectsGrid").innerHTML =
-            emptyMessage("Unable to load projects.");
+        setHTML(
+            "projectsGrid",
+            emptyMessage("Unable to load projects.")
+        );
 
         return [];
     }
 
     const projects = data || [];
 
-    $("statProjects").textContent = projects.length;
+    setText("statProjects", projects.length);
 
-    $("projectsGrid").innerHTML =
+    setHTML(
+        "projectsGrid",
         projects.length
             ? projects.map(project => `
                 <article class="info-card">
@@ -578,13 +787,16 @@ async function loadProjects() {
                     <span class="badge">${escapeHTML(project.status)}</span>
                 </article>
             `).join("")
-            : emptyMessage("No projects available.");
+            : emptyMessage("No projects available.")
+    );
 
     return projects;
 }
 
 
-/* TICKETS */
+/* =========================================
+   SUPPORT TICKETS
+========================================= */
 
 async function loadTickets() {
     const { data, error } = await supabase
@@ -593,21 +805,27 @@ async function loadTickets() {
         .order("created_at", { ascending: false });
 
     if (error) {
-        console.error(error);
+        console.error("[NTCM] TICKET ERROR:", error);
 
-        $("ticketsTable").innerHTML =
-            emptyRow(5, "Unable to load tickets.");
+        setHTML(
+            "ticketsTable",
+            emptyRow(5, "Unable to load tickets.")
+        );
 
         return [];
     }
 
     const tickets = data || [];
 
-    $("statTickets").textContent = tickets.filter(
-        ticket => !["Resolved", "Closed"].includes(ticket.status)
-    ).length;
+    setText(
+        "statTickets",
+        tickets.filter(
+            ticket => !["Resolved", "Closed"].includes(ticket.status)
+        ).length
+    );
 
-    $("ticketsTable").innerHTML =
+    setHTML(
+        "ticketsTable",
         tickets.length
             ? tickets.map(ticket => `
                 <tr>
@@ -618,13 +836,16 @@ async function loadTickets() {
                     <td>${formatDate(ticket.created_at)}</td>
                 </tr>
             `).join("")
-            : emptyRow(5, "No accessible tickets.");
+            : emptyRow(5, "No accessible tickets.")
+    );
 
     return tickets;
 }
 
 
-/* DEPARTMENTS */
+/* =========================================
+   DEPARTMENTS
+========================================= */
 
 async function loadDepartments() {
     const { data, error } = await supabase
@@ -633,17 +854,20 @@ async function loadDepartments() {
         .order("name");
 
     if (error) {
-        console.error(error);
+        console.error("[NTCM] DEPARTMENT ERROR:", error);
 
-        $("departmentsGrid").innerHTML =
-            emptyMessage("Unable to load departments.");
+        setHTML(
+            "departmentsGrid",
+            emptyMessage("Unable to load departments.")
+        );
 
         return [];
     }
 
     const departments = data || [];
 
-    $("departmentsGrid").innerHTML =
+    setHTML(
+        "departmentsGrid",
         departments.length
             ? departments.map(department => `
                 <article class="info-card">
@@ -652,13 +876,16 @@ async function loadDepartments() {
                     <p>${escapeHTML(department.description || "No description available.")}</p>
                 </article>
             `).join("")
-            : emptyMessage("No departments available.");
+            : emptyMessage("No departments available.")
+    );
 
     return departments;
 }
 
 
-/* EMPLOYEE DIRECTORY */
+/* =========================================
+   EMPLOYEE DIRECTORY
+========================================= */
 
 async function loadEmployees() {
     const { data, error } = await supabase
@@ -667,17 +894,20 @@ async function loadEmployees() {
         .order("full_name");
 
     if (error) {
-        console.error(error);
+        console.error("[NTCM] EMPLOYEE DIRECTORY ERROR:", error);
 
-        $("employeesTable").innerHTML =
-            emptyRow(5, "Employee directory is unavailable for your account.");
+        setHTML(
+            "employeesTable",
+            emptyRow(5, "Employee directory unavailable.")
+        );
 
         return [];
     }
 
     const employees = data || [];
 
-    $("employeesTable").innerHTML =
+    setHTML(
+        "employeesTable",
         employees.length
             ? employees.map(employee => `
                 <tr>
@@ -688,15 +918,18 @@ async function loadEmployees() {
                     <td>${employee.is_active ? "Active" : "Inactive"}</td>
                 </tr>
             `).join("")
-            : emptyRow(5, "No employee profiles available.");
+            : emptyRow(5, "No employee profiles available.")
+    );
 
-    $("managementEmployees").textContent = employees.length;
+    setText("managementEmployees", employees.length);
 
     return employees;
 }
 
 
-/* ANNOUNCEMENTS */
+/* =========================================
+   ANNOUNCEMENTS
+========================================= */
 
 async function loadAnnouncements() {
     const { data, error } = await supabase
@@ -706,29 +939,33 @@ async function loadAnnouncements() {
         .order("created_at", { ascending: false });
 
     if (error) {
-        console.error(error);
+        console.error("[NTCM] ANNOUNCEMENT ERROR:", error);
 
-        $("announcementsList").innerHTML =
-            emptyMessage("Unable to load announcements.");
+        setHTML(
+            "announcementsList",
+            emptyMessage("Unable to load announcements.")
+        );
 
         return [];
     }
 
     const announcements = data || [];
 
-    const html = announcements.length
-        ? announcements.map(item => `
-            <article class="announcement-card">
-                <h3>${escapeHTML(item.title)}</h3>
-                <p>${escapeHTML(item.content)}</p>
-                <small>${formatDate(item.created_at)}</small>
-            </article>
-        `).join("")
-        : emptyMessage("No announcements published yet.");
+    setHTML(
+        "announcementsList",
+        announcements.length
+            ? announcements.map(item => `
+                <article class="announcement-card">
+                    <h3>${escapeHTML(item.title)}</h3>
+                    <p>${escapeHTML(item.content)}</p>
+                    <small>${formatDate(item.created_at)}</small>
+                </article>
+            `).join("")
+            : emptyMessage("No announcements published yet.")
+    );
 
-    $("announcementsList").innerHTML = html;
-
-    $("recentAnnouncements").innerHTML =
+    setHTML(
+        "recentAnnouncements",
         announcements.length
             ? announcements.slice(0, 3).map(item => `
                 <div class="list-item">
@@ -736,13 +973,16 @@ async function loadAnnouncements() {
                     <p>${formatDate(item.created_at)}</p>
                 </div>
             `).join("")
-            : emptyMessage("No recent announcements.");
+            : emptyMessage("No recent announcements.")
+    );
 
     return announcements;
 }
 
 
-/* MANAGEMENT */
+/* =========================================
+   MANAGEMENT
+========================================= */
 
 async function loadManagement() {
     if (!managementRoles.includes(currentProfile?.role)) {
@@ -756,18 +996,26 @@ async function loadManagement() {
         loadTickets()
     ]);
 
-    $("managementEmployees").textContent = results[0].length;
-    $("managementDepartments").textContent = results[1].length;
-    $("managementProjects").textContent = results[2].filter(
-        project => project.status === "Active"
-    ).length;
-    $("managementTickets").textContent = results[3].filter(
-        ticket => !["Resolved", "Closed"].includes(ticket.status)
-    ).length;
+    setText("managementEmployees", results[0].length);
+    setText("managementDepartments", results[1].length);
+
+    setText(
+        "managementProjects",
+        results[2].filter(project => project.status === "Active").length
+    );
+
+    setText(
+        "managementTickets",
+        results[3].filter(
+            ticket => !["Resolved", "Closed"].includes(ticket.status)
+        ).length
+    );
 }
 
 
-/* DASHBOARD */
+/* =========================================
+   DASHBOARD
+========================================= */
 
 async function loadDashboard() {
     await Promise.all([
@@ -780,7 +1028,9 @@ async function loadDashboard() {
 }
 
 
-/* PAGE DATA */
+/* =========================================
+   PAGE DATA
+========================================= */
 
 async function loadPageData(page) {
     switch (page) {
@@ -817,13 +1067,16 @@ async function loadPageData(page) {
             break;
 
         case "management":
+        case "administration":
             await loadManagement();
             break;
     }
 }
 
 
-/* NAVIGATION EVENTS */
+/* =========================================
+   NAVIGATION EVENTS
+========================================= */
 
 document.querySelectorAll(".nav-item").forEach(button => {
     button.addEventListener("click", () => {
@@ -831,29 +1084,28 @@ document.querySelectorAll(".nav-item").forEach(button => {
     });
 });
 
-
 document.querySelectorAll("[data-goto]").forEach(button => {
     button.addEventListener("click", () => {
         navigateTo(button.dataset.goto);
     });
 });
 
-
-$("menuButton").addEventListener("click", () => {
-    $("sidebar").classList.toggle("open");
+addListener("menuButton", "click", () => {
+    $("sidebar")?.classList.toggle("open");
 });
 
 
-/* START */
+/* =========================================
+   EMPLOYEE CREATION
+========================================= */
 
-initialise();
-/* EMPLOYEE CREATION */
-
-$("createEmployeeForm").addEventListener("submit", async (event) => {
+addListener("createEmployeeForm", "submit", async (event) => {
     event.preventDefault();
 
     const button = $("createEmployeeButton");
     const message = $("createEmployeeMessage");
+
+    if (!button || !message) return;
 
     button.disabled = true;
     button.textContent = "Sending invitation...";
@@ -866,15 +1118,28 @@ $("createEmployeeForm").addEventListener("submit", async (event) => {
         } = await supabase.auth.getSession();
 
         if (sessionError || !session) {
-            throw new Error("Your session has expired. Please sign in again.");
+            throw new Error(
+                "Your session has expired. Please sign in again."
+            );
         }
 
         const employee = {
-            full_name: $("newEmployeeName").value.trim(),
-            email: $("newEmployeeEmail").value.trim(),
-            role: $("newEmployeeRole").value,
-            department: $("newEmployeeDepartment").value
+            full_name: $("newEmployeeName")?.value.trim(),
+            email: $("newEmployeeEmail")?.value.trim(),
+            role: $("newEmployeeRole")?.value,
+            department: $("newEmployeeDepartment")?.value
         };
+
+        if (
+            !employee.full_name ||
+            !employee.email ||
+            !employee.role ||
+            !employee.department
+        ) {
+            throw new Error(
+                "Please complete all employee fields."
+            );
+        }
 
         const { data, error } = await supabase.functions.invoke(
             "create-employee",
@@ -884,8 +1149,11 @@ $("createEmployeeForm").addEventListener("submit", async (event) => {
         );
 
         if (error) throw error;
+
         if (!data?.ok) {
-            throw new Error(data?.error || "Invitation failed.");
+            throw new Error(
+                data?.error || "Employee invitation failed."
+            );
         }
 
         message.textContent =
@@ -900,7 +1168,7 @@ $("createEmployeeForm").addEventListener("submit", async (event) => {
         await loadEmployees();
 
     } catch (error) {
-        console.error("Employee creation:", error);
+        console.error("[NTCM] EMPLOYEE CREATION ERROR:", error);
 
         message.textContent =
             error.message || "Unable to send invitation.";
@@ -910,5 +1178,12 @@ $("createEmployeeForm").addEventListener("submit", async (event) => {
     } finally {
         button.disabled = false;
         button.textContent = "Send Employee Invitation";
-    } 
+    }
 });
+
+
+/* =========================================
+   APPLICATION BOOT
+========================================= */
+
+initialise();
